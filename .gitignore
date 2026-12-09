@@ -17,8 +17,6 @@ dist/
 build/
 
 # Model artifacts
-*.joblib
-*.pkl
 
 # Jupyter
 .ipynb_checkpoints/
