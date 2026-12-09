@@ -1,0 +1,215 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+.stApp{
+  background:
+    linear-gradient(rgba(0,255,200,.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,255,200,.04) 1px,transparent 1px),
+    radial-gradient(circle at 20% 0%,#0b1d3a 0%,#050a14 65%);
+  background-size:40px 40px,40px 40px,100% 100%;
+  animation:gridmove 25s linear infinite;
+  color:#d6f5ff; font-family:'JetBrains Mono',monospace;
+}
+@keyframes gridmove{to{background-position:40px 40px,40px 40px,0 0}}
+
+[data-testid="stSidebar"]{background:#070f1d;border-right:1px solid #0ff3;}
+h1,h2,h3{font-family:'Orbitron',sans-serif!important;letter-spacing:1px;}
+
+/* hero title */
+.ng-hero{position:relative;padding:18px 0 14px;margin-bottom:10px;}
+.ng-hero h1{margin:0;font-size:2.3rem;
+  background:linear-gradient(90deg,#00ffd5,#4da3ff,#00ffd5);background-size:200% auto;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  animation:shine 4s linear infinite;}
+@keyframes shine{to{background-position:200% center}}
+.ng-hero::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:100%;
+  background:linear-gradient(90deg,transparent,#00ffd5,transparent);
+  animation:scan 3s ease-in-out infinite;}
+@keyframes scan{0%,100%{opacity:.2;transform:scaleX(.2)}50%{opacity:1;transform:scaleX(1)}}
+
+/* live dot */
+.live{display:inline-flex;align-items:center;gap:8px;color:#00ff9d;font-size:.85rem;}
+.live::before{content:"";width:10px;height:10px;border-radius:50%;background:#00ff9d;
+  box-shadow:0 0 0 0 #00ff9d99;animation:pulse 1.6s infinite;}
+@keyframes pulse{to{box-shadow:0 0 0 12px #00ff9d00}}
+
+/* cards + metrics */
+.ng-card,[data-testid="stMetric"]{
+  background:rgba(10,25,47,.65);backdrop-filter:blur(8px);
+  border:1px solid #00ffd533;border-radius:12px;padding:14px 18px;
+  animation:fadein .6s ease both;transition:.25s;}
+.ng-card:hover,[data-testid="stMetric"]:hover{
+  border-color:#00ffd5;box-shadow:0 0 18px #00ffd555;transform:translateY(-3px);}
+@keyframes fadein{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* severity badges */
+.badge{display:inline-block;padding:4px 12px;border-radius:20px;font-weight:600;font-size:.85rem;}
+.sev-low{background:#00ff9d22;color:#00ff9d;border:1px solid #00ff9d;}
+.sev-medium{background:#ffd60a22;color:#ffd60a;border:1px solid #ffd60a;}
+.sev-high{background:#ff8c0022;color:#ff8c00;border:1px solid #ff8c00;}
+.sev-critical{background:#ff2e4d22;color:#ff2e4d;border:1px solid #ff2e4d;
+  animation:alert 1s infinite;}
+@keyframes alert{50%{box-shadow:0 0 16px #ff2e4d;}}
+
+/* buttons + tabs */
+.stButton>button{background:transparent;color:#00ffd5;border:1px solid #00ffd5;
+  border-radius:8px;transition:.25s;}
+.stButton>button:hover{background:#00ffd5;color:#041018;box-shadow:0 0 18px #00ffd5aa;}
+.stTabs [aria-selected="true"]{color:#00ffd5!important;border-bottom:2px solid #00ffd5!important;}
+/* ===== LIVE ANIMATIONS (append at end of style.css) ===== */
+
+/* 1. Data-stream bar across the very top */
+.stApp::before{
+  content:"";position:fixed;top:0;left:0;width:100%;height:3px;z-index:9999;
+  pointer-events:none;
+  background:linear-gradient(90deg,transparent,#00ffd5,#4da3ff,#00ffd5,transparent);
+  background-size:300% 100%;animation:stream 2.5s linear infinite;
+}
+@keyframes stream{from{background-position:300% 0}to{background-position:-300% 0}}
+
+/* 2. Radar-style scan beam sweeping down the whole screen */
+.stApp::after{
+  content:"";position:fixed;left:0;top:-120px;width:100%;height:120px;z-index:1;
+  pointer-events:none;
+  background:linear-gradient(to bottom,transparent,rgba(0,255,213,.08),transparent);
+  border-bottom:1px solid rgba(0,255,213,.25);
+  animation:beam 7s linear infinite;
+}
+@keyframes beam{to{top:100vh}}
+
+/* 3. Floating "packets" drifting upward in the background */
+[data-testid="stAppViewContainer"]::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    radial-gradient(2px 2px at 10% 90%,#00ffd5,transparent),
+    radial-gradient(2px 2px at 30% 80%,#4da3ff,transparent),
+    radial-gradient(2px 2px at 50% 95%,#00ffd5,transparent),
+    radial-gradient(2px 2px at 70% 85%,#4da3ff,transparent),
+    radial-gradient(2px 2px at 90% 92%,#00ffd5,transparent),
+    radial-gradient(1.5px 1.5px at 20% 70%,#ffffff88,transparent),
+    radial-gradient(1.5px 1.5px at 60% 75%,#ffffff88,transparent),
+    radial-gradient(1.5px 1.5px at 80% 65%,#ffffff88,transparent);
+  background-size:100% 100%;
+  animation:drift 12s linear infinite;
+  opacity:.7;
+}
+@keyframes drift{from{transform:translateY(0)}to{transform:translateY(-35vh);opacity:0}}
+
+/* 4. Keep real content above the effects */
+[data-testid="stMain"],[data-testid="stSidebar"],header{position:relative;z-index:2;}
+
+/* 5. Sidebar breathing glow */
+[data-testid="stSidebar"]{animation:sideglow 4s ease-in-out infinite;}
+@keyframes sideglow{
+  0%,100%{box-shadow:inset -1px 0 0 #00ffd533}
+  50%{box-shadow:inset -1px 0 14px #00ffd566}
+}
+
+/* 6. Metric numbers glow like a live readout */
+[data-testid="stMetricValue"]{
+  color:#00ffd5!important;font-family:'Orbitron',sans-serif!important;
+  animation:readout 2.2s ease-in-out infinite;
+}
+@keyframes readout{
+  0%,100%{text-shadow:0 0 4px #00ffd566}
+  50%{text-shadow:0 0 16px #00ffd5,0 0 28px #00ffd566}
+}
+
+/* 7. Animated progress bar (during scans) */
+[data-testid="stProgress"] div[role="progressbar"] > div{
+  background:repeating-linear-gradient(45deg,#00ffd5 0 12px,#00bfa5 12px 24px)!important;
+  background-size:34px 34px;animation:barmove 1s linear infinite;
+}
+@keyframes barmove{to{background-position:34px 0}}
+
+/* 8. Blinking cursor after the main title */
+.ng-hero h1::after{
+  content:"_";-webkit-text-fill-color:#00ffd5;margin-left:4px;
+  animation:blink 1s steps(1) infinite;
+}
+@keyframes blink{50%{opacity:0}}
+
+/* 9. Respect users who disable motion */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important}
+}
+/* ===== CURSOR & HOVER FLOW ANIMATIONS (append at end of style.css) ===== */
+
+/* 1. Custom neon crosshair cursor across the dashboard */
+.stApp {
+  cursor: crosshair;
+}
+button, a, [role="tab"], input, select {
+  cursor: pointer;
+}
+
+/* 2. Light-sweep wave that flows across cards & metrics on mouse hover */
+.ng-card, [data-testid="stMetric"] {
+  position: relative;
+  overflow: hidden;
+}
+.ng-card::before, [data-testid="stMetric"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 70%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(0, 255, 213, 0.25),
+    rgba(77, 163, 255, 0.2),
+    transparent
+  );
+  transform: skewX(-25deg);
+  transition: left 0.65s ease;
+  pointer-events: none;
+}
+.ng-card:hover::before, [data-testid="stMetric"]:hover::before {
+  left: 160%;
+}
+
+/* 3. Interactive flow glow on buttons when cursor glides over them */
+.stButton > button {
+  position: relative;
+  overflow: hidden;
+}
+.stButton > button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(0, 255, 213, 0.45) 0%, transparent 70%);
+  transform: scale(0);
+  opacity: 0;
+  transition: transform 0.4s ease, opacity 0.4s ease;
+  pointer-events: none;
+}
+.stButton > button:hover::after {
+  transform: scale(2.2);
+  opacity: 1;
+}
+
+/* 4. Sidebar & tab hover trail */
+[data-testid="stSidebar"] *:hover {
+  text-shadow: 0 0 8px rgba(0, 255, 213, 0.5);
+  transition: text-shadow 0.2s ease;
+}
+.stTabs [role="tab"] {
+  transition: color 0.25s ease, text-shadow 0.25s ease, transform 0.2s ease;
+}
+.stTabs [role="tab"]:hover {
+  color: #00ffd5 !important;
+  text-shadow: 0 0 10px #00ffd588;
+  transform: translateY(-2px);
+}
+
+/* 5. Expanders & form inputs light up as your cursor passes over them */
+[data-testid="stExpander"], [data-baseweb="input"], [data-baseweb="select"] {
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+[data-testid="stExpander"]:hover,
+[data-baseweb="input"]:hover,
+[data-baseweb="select"]:hover {
+  border-color: #00ffd5 !important;
+  box-shadow: 0 0 14px rgba(0, 255, 213, 0.35);
+}

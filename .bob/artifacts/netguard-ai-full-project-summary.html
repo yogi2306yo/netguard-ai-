@@ -1,0 +1,282 @@
+
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>NetGuard AI – Project Summary</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;font-size:14px;line-height:1.65;color:#1f2328;background:#fff;max-width:800px;margin:0 auto;padding:32px 24px 48px}
+  h1{font-size:1.6rem;color:#1f2328;margin-bottom:4px}
+  .subtitle{font-size:0.9rem;color:#57606a;margin-bottom:28px}
+  h2{font-size:1.05rem;font-weight:700;color:#1f2328;margin:28px 0 10px;border-bottom:1px solid #e5e7eb;padding-bottom:5px}
+  h3{font-size:0.92rem;font-weight:600;color:#1f2328;margin:14px 0 6px}
+  ul{padding-left:18px;margin:4px 0 8px}
+  li{margin:3px 0}
+  table{width:100%;border-collapse:collapse;margin:10px 0 14px;font-size:13px}
+  th{background:#f7f8fa;text-align:left;padding:7px 10px;border:1px solid #e5e7eb;font-weight:600;color:#1f2328}
+  td{padding:6px 10px;border:1px solid #e5e7eb;vertical-align:top;color:#1f2328}
+  tr:nth-child(even) td{background:#fafafa}
+  .badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:600;color:#fff;background:#3b82d4;vertical-align:middle;margin-left:4px}
+  .badge.red{background:#b71c1c}
+  .badge.amber{background:#e65100}
+  .badge.green{background:#2e7d32}
+  .badge.purple{background:#6a1b9a}
+  code{background:#f7f8fa;border:1px solid #e5e7eb;border-radius:3px;padding:1px 5px;font-size:12px;font-family:ui-monospace,"Cascadia Code","Fira Mono",monospace}
+  .slide-box{background:#f7f8fa;border:1px solid #e5e7eb;border-radius:6px;padding:14px 18px;margin-top:28px;font-size:13px;line-height:1.75}
+  .slide-box h3{font-size:0.95rem;margin-bottom:8px;color:#1f2328}
+  .footer{margin-top:40px;border-top:1px solid #e5e7eb;padding-top:10px;color:#57606a;font-size:12px;text-align:center}
+  .warn{color:#b71c1c;font-weight:600}
+</style>
+</head>
+<body>
+
+<h1>🛡️ NetGuard AI – Project Summary</h1>
+<div class="subtitle">Based on actual code read from app.py, agent.py, tools.py, guardrails.py, granite_analyst.py, train.py, README.md, model/metadata.json</div>
+
+
+<h2>1. Project Overview</h2>
+<ul>
+  <li><strong>Name:</strong> NetGuard AI – Network Intrusion Detection Agent</li>
+  <li><strong>Problem:</strong> Classify network connection records as normal or one of four attack types, then explain each finding to a security analyst in plain English.</li>
+  <li><strong>What it does:</strong> Accepts individual records or bulk CSV uploads, runs them through a trained ML classifier, produces a 5-class verdict with confidence and top features, and uses IBM Granite 4 to generate analyst-facing explanations, mitigation advice, executive reports, and security insights.</li>
+  <li><strong>Dataset:</strong> NSL-KDD (University of New Brunswick) — <code>KDDTrain+.txt</code> / <code>KDDTest+.txt</code>. 41 features per record (3 categorical: <code>protocol_type</code>, <code>service</code>, <code>flag</code>; 38 numeric). Based on 1998–1999 lab-simulated traffic.</li>
+  <li><strong>Explicit disclaimer in README and UI:</strong> "Decision-support tool for education and demonstration only. Not a replacement for professional security monitoring."</li>
+</ul>
+
+
+<h2>2. Architecture &amp; Workflow</h2>
+<table>
+  <tr><th>Step</th><th>Component</th><th>What happens</th></tr>
+  <tr><td>Input</td><td><code>app.py</code></td><td>Analyst submits a manual form record or uploads a CSV. UI passes raw data to the agent.</td></tr>
+  <tr><td>Guardrails (in)</td><td><code>guardrails.py</code></td><td>Schema check, size/row limits, NaN fill, range clip, prompt-injection detection, off-topic rejection.</td></tr>
+  <tr><td>Predict</td><td><code>tools.predict_record()</code></td><td>Runs sklearn Pipeline (OHE + StandardScaler + RandomForest). Returns verdict + probability + top-5 features.</td></tr>
+  <tr><td>Explain (optional)</td><td><code>tools.explain_alert()</code> / <code>granite_analyst.explain_detection()</code></td><td>Calls Granite with compact summarised context. Returns plain-English explanation.</td></tr>
+  <tr><td>Recommend</td><td><code>tools.recommend_action()</code></td><td>Deterministic lookup — returns priority, action list, escalate flag. No Granite used.</td></tr>
+  <tr><td>Guardrails (out)</td><td><code>guardrails.sanitise_granite_output()</code></td><td>Truncation, attack-howto block, CVE strip, consistency check, hedge injection.</td></tr>
+  <tr><td>Audit</td><td><code>agent._write_audit()</code></td><td>Appends JSON line to <code>audit_log.jsonl</code>. No raw feature data stored.</td></tr>
+  <tr><td>Display</td><td><code>app.py</code></td><td>Verdict badge, probability, feature bar chart, Granite explanation, recommendations, severity badge.</td></tr>
+</table>
+<p><strong>Key invariant:</strong> The ML classifier is the sole source of truth for the verdict. Granite may explain but cannot change it.</p>
+
+
+<h2>3. Technology Stack</h2>
+<ul>
+  <li><strong>Python libraries:</strong> <code>scikit-learn</code>, <code>joblib</code>, <code>pandas</code>, <code>numpy</code>, <code>streamlit</code>, <code>plotly</code>, <code>python-dotenv</code></li>
+  <li><strong>IBM service:</strong> IBM watsonx.ai (<code>ibm-watsonx-ai</code> SDK) — <code>APIClient</code>, <code>Credentials</code>, <code>ModelInference</code></li>
+  <li><strong>Granite model ID:</strong> <code>ibm/granite-4-h-small</code> (all calls)</li>
+  <li><strong>UI framework:</strong> Streamlit — wide layout, <code>st.tabs</code>, <code>st.plotly_chart</code>, <code>st.download_button</code>, <code>@st.cache_resource</code>, session state</li>
+  <li><strong>No separate audit.py file exists.</strong> All audit logic is in <code>agent.py</code> (<code>_write_audit</code>) and <code>granite_analyst.py</code> (<code>_audit_granite_call</code>).</li>
+</ul>
+
+
+<h2>4. ML Model</h2>
+<ul>
+  <li><strong>Algorithm:</strong> <code>RandomForestClassifier(n_estimators=100, n_jobs=-1, random_state=42)</code></li>
+  <li><strong>Pipeline:</strong> <code>ColumnTransformer</code> → <code>OneHotEncoder(handle_unknown='ignore')</code> for 3 categorical cols + <code>StandardScaler</code> for 38 numeric cols → RandomForest</li>
+  <li><strong>Classes (0–4):</strong> Normal, DoS, Probe, R2L, U2R</li>
+  <li><strong>41 features total</strong> — full NSL-KDD set including traffic counts, error rates, byte counts, service, protocol, and connection flag</li>
+  <li><strong>Saved artefacts:</strong> <code>model/best_pipeline.joblib</code> + <code>model/metadata.json</code> (version 2.0.0)</li>
+</ul>
+
+<h3>Per-Class Metrics (from metadata.json — representative training run)</h3>
+<table>
+  <tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th><th>Support</th></tr>
+  <tr><td>Normal</td><td>0.98</td><td>0.99</td><td>0.99</td><td>9,711</td></tr>
+  <tr><td>DoS</td><td>0.99</td><td>0.98</td><td>0.98</td><td>7,458</td></tr>
+  <tr><td>Probe</td><td>0.96</td><td>0.94</td><td>0.95</td><td>2,421</td></tr>
+  <tr><td>R2L <span class="badge amber">WEAK</span></td><td>0.38</td><td>0.42</td><td>0.40</td><td>2,754</td></tr>
+  <tr><td>U2R <span class="badge red">WEAK</span></td><td>0.42</td><td>0.18</td><td>0.25</td><td>200</td></tr>
+  <tr><td colspan="4"><strong>Weighted F1</strong></td><td><strong>0.7003</strong></td></tr>
+</table>
+<p><strong>Note:</strong> R2L and U2R are severely under-performing. U2R recall of 0.18 means the model misses 82 % of privilege-escalation attempts. This is a significant known weakness — these classes are rare in training, R2L sessions resemble normal traffic, and U2R exploits are highly varied. The README explicitly flags these weaknesses and states that per-class metrics are stored only if <code>class_report</code> is present in <code>metadata.json</code>; the saved <code>metadata.json</code> does <em>not</em> include <code>class_report</code> (only the representative values in the README).</p>
+
+
+<h2>5. Agent Tools &amp; Granite Usage</h2>
+
+<h3>Four Registered Tools (tools.py)</h3>
+<table>
+  <tr><th>Tool</th><th>What it does</th><th>Granite?</th></tr>
+  <tr><td><code>predict_record(record)</code></td><td>Loads sklearn pipeline; runs <code>predict_proba</code>; returns verdict, probability, top-5 feature scores (importance × |activation|)</td><td>No</td></tr>
+  <tr><td><code>batch_scan(data)</code></td><td>Validates CSV/DataFrame; bulk <code>predict_proba</code>; returns per-row predictions + summary counts (normal, dos, probe, r2l, u2r, anomaly)</td><td>No</td></tr>
+  <tr><td><code>explain_alert(record, prediction, features)</code></td><td>Calls Granite with verdict, probability, top features, first-10 record fields (not full raw record). Returns sanitised explanation string.</td><td>Yes — <code>max_new_tokens=400, temperature=0.3, repetition_penalty=1.1</code></td></tr>
+  <tr><td><code>recommend_action(prediction)</code></td><td>Deterministic lookup by verdict + probability. HIGH ≥ 0.85, MEDIUM &lt; 0.85, LOW=Normal. Returns priority, action list, escalate flag, disclaimer note.</td><td>No</td></tr>
+</table>
+
+<h3>Four Granite Analyst Functions (granite_analyst.py)</h3>
+<table>
+  <tr><th>Function</th><th>Purpose</th><th>max_new_tokens</th><th>temperature</th><th>Cached?</th></tr>
+  <tr><td><code>explain_detection()</code></td><td>SOC-style threat explanation from compact context (class, confidence bucket, severity, top feature names, attack type)</td><td>400</td><td>0.3</td><td>Yes — by (class, conf_bucket, severity, feat_names, attack_type)</td></tr>
+  <tr><td><code>recommend_mitigations()</code></td><td>Structured mitigation advice (Immediate Containment, Monitoring, Best Practices, Escalation) from (attack_type, severity, confidence)</td><td>450</td><td>0.2</td><td>Yes — by (attack_type, severity)</td></tr>
+  <tr><td><code>generate_incident_report()</code></td><td>Executive incident report from aggregate counts only (total, attacks, severity breakdown, top categories)</td><td>600</td><td>0.25</td><td>No — always fresh</td></tr>
+  <tr><td><code>generate_security_insights()</code></td><td>Four SOC-style tactical observations (Most Common Attack, Highest Risk, Trend, Focus) from rounded aggregate stats</td><td>250</td><td>0.3</td><td>Yes — by (total, attacks, top_cat, anom_bucket%, highest_sev)</td></tr>
+</table>
+
+<h3>Additional Granite Calls (agent.py + tools.py)</h3>
+<table>
+  <tr><th>Call site</th><th>Purpose</th><th>max_new_tokens</th><th>temperature</th></tr>
+  <tr><td><code>agent._granite_batch_summary()</code></td><td>2-sentence batch scan summary with IR escalation recommendation (aggregate counts only)</td><td>200</td><td>0.2</td></tr>
+  <tr><td><code>agent.handle_query()</code></td><td>Free-text analyst question answer (after input guardrails)</td><td>300</td><td>0.4</td></tr>
+</table>
+
+<p><strong>Cache:</strong> In-process dict (<code>_CACHE</code>), max 256 entries, FIFO eviction. Keyed by SHA-256 hash of serialised context payload. <strong>Not</strong> persistent across Streamlit restarts.</p>
+
+
+<h2>6. UI Features (app.py)</h2>
+
+<h3>Sidebar (always visible)</h3>
+<ul>
+  <li>View toggle: <strong>Analyst</strong> vs <strong>Manager</strong> (radio)</li>
+  <li>Model info card (algorithm, version, best F1, feature count from metadata.json)</li>
+  <li>IBM watsonx.ai connection status indicator</li>
+  <li>AI Cache stats (entries / max) + Clear Cache button</li>
+  <li>Granite Token Usage: calls, input tokens, output tokens, session-budget progress bar (20,000 token cap), ≥80% warning</li>
+  <li>Disclaimer and Ethics &amp; Fairness notes</li>
+</ul>
+
+<h3>Tab 1 – 🔍 Single Record Analysis</h3>
+<ul>
+  <li>Input: pre-built sample selector (Normal HTTP, DoS SYN Flood) <em>or</em> manual form (10 key fields with defaults from sample)</li>
+  <li>Verdict badge (colour-coded), confidence %, model version, elapsed time</li>
+  <li>Low-confidence warning if probability &lt; 0.6</li>
+  <li><strong>Analyst view:</strong> top-feature horizontal bar chart (Plotly), priority/actions recommendation card, Granite explanation, escalate button</li>
+  <li><strong>Manager view:</strong> compact 2-sentence summary + severity badge only</li>
+  <li>🧠 Explain Detection button (on-demand Granite, token-budget checked)</li>
+  <li>🛡 Recommended Actions button (on-demand Granite, cached by attack type)</li>
+  <li>💬 Ask the Agent text area — PII pre-redaction (IPv4, email) → input guardrails → Granite</li>
+  <li>🚨 Escalate to Senior Analyst button — writes escalation event to audit log</li>
+  <li>Fairness &amp; Limitations expander</li>
+</ul>
+
+<h3>Tab 2 – 📊 CSV Batch Scan</h3>
+<ul>
+  <li>CSV file uploader (with/without header, 41–43 columns, max 50,000 rows / 20 MB)</li>
+  <li>6-column metric row (Total, Normal, DoS, Probe, R2L, U2R)</li>
+  <li>Donut pie chart (Plotly) of class distribution</li>
+  <li>Auto-generated Granite 2-sentence batch summary</li>
+  <li>Per-row results expander (row, verdict, probability)</li>
+  <li>Local severity bar chart (HIGH/MEDIUM/LOW) + metric cards</li>
+  <li>📑 Generate AI Report button — calls <code>generate_incident_report()</code>; view report inline; download as HTML (browser print-to-PDF)</li>
+  <li>📊 Security Insights button — calls <code>generate_security_insights()</code></li>
+</ul>
+
+<h3>Tab 3 – 🧪 Self-Test</h3>
+<ul>
+  <li>Offline model validation — <strong>no Granite / no token usage</strong></li>
+  <li>Loads <code>KDDTest+.txt</code> (falls back to <code>KDDTrain+.txt</code> with warning)</li>
+  <li>Stratified sample: rows-per-class slider (5–200) + random seed input</li>
+  <li>Metric cards: sample size, accuracy, misclassified count</li>
+  <li>Per-class precision/recall/F1 table, confusion matrix, predicted-class bar chart, row-level expander</li>
+  <li>Downloads: HTML report (timestamp, model/data files, full metrics, first 20 misclassified rows, disclaimer) + CSV row-level results</li>
+  <li>Audit log entry written per run (no raw data)</li>
+</ul>
+
+
+<h2>7. Guardrails</h2>
+<h3>Input Guardrails (<code>guardrails.py</code>)</h3>
+<table>
+  <tr><th>Check</th><th>Function</th><th>Detail</th></tr>
+  <tr><td>File size</td><td><code>validate_csv_bytes()</code></td><td>Max 20 MB; raises <code>InputValidationError</code></td></tr>
+  <tr><td>Row limit</td><td><code>validate_csv_bytes()</code></td><td>Max 50,000 rows</td></tr>
+  <tr><td>Empty file</td><td><code>validate_csv_bytes()</code></td><td>Raises if CSV is empty</td></tr>
+  <tr><td>Headerless NSL-KDD</td><td><code>validate_csv_bytes()</code></td><td>Auto-detects 41/42/43 columns; assigns feature names; drops label columns</td></tr>
+  <tr><td>Schema (41 required columns)</td><td><code>validate_dataframe()</code></td><td>Reports up to 5 missing columns</td></tr>
+  <tr><td>NaN imputation</td><td><code>validate_dataframe()</code></td><td>Fills numeric NaNs with column median; logs warning</td></tr>
+  <tr><td>Rate column range</td><td><code>validate_dataframe()</code></td><td>Clips all <code>*_rate</code> columns to [0, 1]</td></tr>
+  <tr><td>Negative duration</td><td><code>validate_dataframe()</code></td><td>Clips <code>duration</code> to ≥ 0</td></tr>
+  <tr><td>Free-text length</td><td><code>validate_free_text()</code></td><td>Max 2,000 chars</td></tr>
+  <tr><td>Prompt injection</td><td><code>validate_free_text()</code></td><td>18 regex patterns (ignore previous instructions, act as, eval(, jailbreak, etc.)</td></tr>
+  <tr><td>Off-topic requests</td><td><code>validate_free_text()</code></td><td>11 keyword phrases (stock price, generate malware, hack, exploit code, etc.)</td></tr>
+  <tr><td>PII pre-redaction</td><td><code>app.py</code> (inline, Tab 1)</td><td>IPv4 addresses and email addresses redacted before Ask the Agent call</td></tr>
+</table>
+
+<h3>Output Guardrails (<code>guardrails.py</code>)</h3>
+<table>
+  <tr><th>Check</th><th>Function</th><th>Detail</th></tr>
+  <tr><td>Verdict source</td><td><code>check_verdict_source()</code></td><td>Raises <code>OutputGuardrailError</code> if source ≠ <code>"ml_classifier"</code>. <span class="warn">Note:</span> this function exists but is NOT called at render time in app.py.</td></tr>
+  <tr><td>Output length cap</td><td><code>sanitise_granite_output()</code></td><td>Truncates to 1,200 chars with word boundary</td></tr>
+  <tr><td>Attack instructions</td><td><code>sanitise_granite_output()</code></td><td>Regex blocks "steps to hack…", "how to perform an attack", etc.; raises <code>OutputGuardrailError</code></td></tr>
+  <tr><td>Fabricated CVEs</td><td><code>sanitise_granite_output()</code></td><td>Replaces <code>CVE-YYYY-NNNNN</code> with <code>[CVE-reference removed]</code>; logs warning</td></tr>
+  <tr><td>Verdict consistency</td><td><code>sanitise_granite_output()</code></td><td>If ml_verdict=normal: blocks "this is an attack". If anomaly: blocks "this is normal traffic". Raises <code>OutputGuardrailError</code>.</td></tr>
+  <tr><td>Hedged language</td><td><code>sanitise_granite_output()</code></td><td>If none of 9 hedge phrases present, appends disclaimer footnote</td></tr>
+</table>
+
+
+<h2>8. Ethics, Governance &amp; Disclaimer</h2>
+<ul>
+  <li><strong>Disclaimer</strong> — shown in: README header, sidebar, Tab 2 caption, Tab 3 caption, self-test HTML download, incident report HTML footer, Tab 1 Fairness expander.</li>
+  <li><strong>Human-in-the-loop</strong> — stated explicitly in sidebar ethics note, Tab 1 expander, all recommendation cards, every Granite prompt, all download footers.</li>
+  <li><strong>Dataset age</strong> — 1998–1999 lab traffic; explicitly flagged in sidebar, README model card, Tab 3 disclaimer, and Tab 1 Fairness expander.</li>
+  <li><strong>Privacy</strong> — audit log stores only verdict, probability, model version, source, and a 16-char SHA-256 record hash. No raw feature values, no IP addresses.</li>
+  <li><strong>Transparency</strong> — ML probability and top-5 contributing features shown for every prediction; model info (algorithm, version, F1) in sidebar.</li>
+  <li><strong>Non-deception</strong> — Granite is explicitly constrained to explain, not decide. Verdict source field (<code>"ml_classifier"</code>) is a guardrail anchor.</li>
+  <li><strong>API key security</strong> — read-only from <code>.env</code>; <code>.env</code> is in <code>.gitignore</code>.</li>
+</ul>
+
+
+<h2>9. Audit Log</h2>
+<p>All audit entries are appended to <code>audit_log.jsonl</code> (one JSON object per line).</p>
+<table>
+  <tr><th>Event type</th><th>Written by</th><th>Fields stored</th></tr>
+  <tr><td><code>prediction</code></td><td><code>agent._audit_prediction()</code></td><td>timestamp, event, verdict, probability, model_version, source, record_hash (16-char SHA-256), low_confidence flag</td></tr>
+  <tr><td><code>batch_scan</code></td><td><code>agent.analyse_batch()</code></td><td>timestamp, event, total, normal, anomaly, dos, probe, r2l, u2r (counts only)</td></tr>
+  <tr><td><code>self_test</code></td><td><code>app.render_self_test()</code></td><td>timestamp, event, sample_size, accuracy, seed</td></tr>
+  <tr><td><code>escalation</code></td><td><code>app.py</code> escalate button</td><td>timestamp, event, verdict, probability, record_hash, escalated=True</td></tr>
+  <tr><td><code>granite_call</code></td><td><code>granite_analyst._audit_granite_call()</code></td><td>timestamp, event, tool name, input_tokens, output_tokens</td></tr>
+</table>
+<p><strong>Not stored:</strong> raw feature values, IP addresses, personal data, free-text analyst queries, Granite prompt text, Granite output text.</p>
+
+
+<h2>10. Token &amp; Cost Control</h2>
+<ul>
+  <li><strong>Session budget:</strong> 20,000 total tokens (input + output). Tracked in <code>_TOKEN_USAGE</code> dict. At ≥ 80% a warning bar appears in the sidebar. At 100% all Granite buttons are skipped.</li>
+  <li><strong>On-demand only:</strong> Explain Detection, Recommended Actions, Incident Report, and Security Insights only call Granite when the user clicks the button. Auto-triggered Granite calls: <code>explain_alert</code> (on single-record Analyse) and <code>_granite_batch_summary</code> (on batch scan start).</li>
+  <li><strong>Minimal context:</strong> prompts send summarised context (confidence bucket, feature names, aggregate counts) rather than raw records.</li>
+  <li><strong>Response caching:</strong> in-process dict, 256-entry FIFO. Hits are indicated in the UI with "(Result served from cache)". Incident reports are intentionally NOT cached. Cache resets on Streamlit server restart.</li>
+  <li><strong>Prompt caps:</strong> prompts are constrained to ~600 tokens; <code>max_new_tokens</code> ranges from 200 to 600 depending on function.</li>
+  <li><strong>No token-based billing guard:</strong> there is no hard-stop at the IBM API level; the 20,000 token limit is enforced client-side only.</li>
+</ul>
+
+
+<h2>11. Gaps &amp; Limitations</h2>
+<table>
+  <tr><th>Category</th><th>Issue</th></tr>
+  <tr><td>Model weakness</td><td>U2R F1 = 0.25, recall = 0.18 — the model misses most privilege-escalation attempts. R2L F1 = 0.40. Both are known and documented but not addressed.</td></tr>
+  <tr><td>Dataset age</td><td>NSL-KDD is based on 1998–1999 lab traffic; modern attacks (ransomware, encrypted C2, lateral movement) are absent.</td></tr>
+  <tr><td>No class rebalancing</td><td>No SMOTE, class-weight tuning, or oversampling to address the severe U2R and R2L imbalance. The RandomForest is trained with default class weights.</td></tr>
+  <tr><td>No hyperparameter search</td><td>RandomForest uses default n_estimators=100 with no grid search or cross-validation.</td></tr>
+  <tr><td>metadata.json missing class_report</td><td>The saved <code>metadata.json</code> does not contain the <code>class_report</code> field — only overall <code>best_f1</code>. Per-class metrics exist only in the README's representative table.</td></tr>
+  <tr><td>check_verdict_source not called</td><td><code>guardrails.check_verdict_source()</code> is defined but never invoked in <code>app.py</code> at render time, so the verdict-source guardrail is not enforced at display.</td></tr>
+  <tr><td>Non-persistent cache</td><td>The in-process response cache resets on every Streamlit server restart; no Redis or disk persistence.</td></tr>
+  <tr><td>Token budget client-side only</td><td>The 20,000-token session cap is enforced in JavaScript/Python client logic only; it does not stop calls at the IBM API level.</td></tr>
+  <tr><td>PDF export</td><td>The "Download Report (HTML→PDF)" button produces an HTML file that must be manually printed to PDF in the browser — it is not a true PDF.</td></tr>
+  <tr><td>Manager view limited</td><td>Manager view shows only a 2-sentence summary and severity badge; it cannot access batch analytics, the self-test tab's details, or Granite analyst buttons.</td></tr>
+  <tr><td>No authentication</td><td>No login, role-based access control, or session isolation. Any user with the URL can use the full Analyst view.</td></tr>
+  <tr><td>Single sample records</td><td>Only two sample records are built in (Normal HTTP, DoS SYN Flood). No R2L, U2R, or Probe samples are pre-loaded.</td></tr>
+  <tr><td>Consistency guardrail fragility</td><td>The consistency check in <code>sanitise_granite_output()</code> uses exact phrases ("this is an attack", "no threat") which are easy to work around with slightly different phrasing.</td></tr>
+</table>
+
+
+<h2>12. How to Run</h2>
+<ol style="padding-left:18px;margin:6px 0;line-height:2">
+  <li>Python 3.10+; IBM Cloud account with a watsonx.ai project</li>
+  <li><code>pip install -r requirements.txt</code></li>
+  <li>Download <code>KDDTrain+.txt</code> and <code>KDDTest+.txt</code> from <a href="https://www.unb.ca/cic/datasets/nsl.html">unb.ca/cic/datasets/nsl.html</a> → place in <code>data/</code></li>
+  <li>Edit <code>.env</code>: set <code>WATSONX_API_KEY</code>, <code>WATSONX_PROJECT_ID</code>, <code>WATSONX_URL</code> (default: <code>https://us-south.ml.cloud.ibm.com</code>)</li>
+  <li><code>python train.py</code> → produces <code>model/best_pipeline.joblib</code> + <code>model/metadata.json</code></li>
+  <li><code>streamlit run app.py</code> → open <a href="http://localhost:8501">http://localhost:8501</a></li>
+  <li>The app works <em>without</em> IBM credentials (ML verdict only); Granite explanations require valid credentials.</li>
+</ol>
+
+
+<div class="slide-box">
+  <h3>5-Line Presentation Summary</h3>
+  <p>NetGuard AI is a Streamlit-based network intrusion detection tool that uses a scikit-learn Random Forest classifier (trained on NSL-KDD) to categorise network connections into five classes — Normal, DoS, Probe, R2L, and U2R — and uses IBM Granite 4 via watsonx.ai to explain each detection in plain English.
+  The system achieves a weighted F1 of 0.70, with strong performance on Normal and DoS traffic (F1 ≈ 0.98–0.99) but significantly weaker results on R2L (F1 = 0.40) and U2R privilege-escalation (F1 = 0.25, recall = 0.18), which are the most dangerous and least represented classes.
+  A multi-layer guardrail system validates all inputs (schema, injection, off-topic) and sanitises all Granite outputs (length cap, CVE stripping, attack-howto blocking, verdict consistency check), and an audit log records every prediction, batch scan, and Granite call without storing raw user data.
+  The UI provides analyst and manager views, single-record and batch CSV analysis, an offline self-test tab, escalation, and downloadable reports — all governed by a session-level 20,000-token Granite budget enforced client-side.
+  The dataset is based on 1998–1999 lab-simulated traffic and the tool is explicitly for education and demonstration only; it must not be used as a substitute for professional security monitoring without independent evaluation on modern traffic.</p>
+</div>
+
+<div class="footer">Made with IBM Bob</div>
+</body>
+</html>

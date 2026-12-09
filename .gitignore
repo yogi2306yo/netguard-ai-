@@ -1,0 +1,34 @@
+# Environment & secrets
+.env
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+
+# Virtualenv / conda
+venv/
+env/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# Model artifacts
+*.joblib
+*.pkl
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+audit_log.jsonl
+
+*.csv
+!data/sample_traffic.csv

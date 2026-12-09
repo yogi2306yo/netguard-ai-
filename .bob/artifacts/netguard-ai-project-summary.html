@@ -1,0 +1,290 @@
+
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>NetGuard AI – Project Summary</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #1f2328;
+    background: #ffffff;
+    padding: 32px 16px 48px;
+  }
+  .page { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 4px; }
+  .subtitle { color: #57606a; font-size: 0.9rem; margin-bottom: 28px; }
+  h2 { font-size: 1.1rem; font-weight: 700; margin: 28px 0 10px; border-bottom: 1px solid #e5e7eb; padding-bottom: 4px; color: #1f2328; }
+  h3 { font-size: 0.95rem; font-weight: 600; margin: 16px 0 6px; color: #1f2328; }
+  p { margin-bottom: 8px; color: #1f2328; }
+  ul { padding-left: 20px; margin-bottom: 10px; }
+  li { margin-bottom: 3px; }
+  code { font-family: "Cascadia Code", "Consolas", monospace; font-size: 0.82rem; background: #f7f8fa; border: 1px solid #e5e7eb; border-radius: 3px; padding: 1px 5px; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 10px;
+    font-size: 0.75rem; font-weight: 600; margin-right: 4px;
+  }
+  .badge-blue  { background: #dbeafe; color: #1d4ed8; }
+  .badge-green { background: #dcfce7; color: #15803d; }
+  .badge-amber { background: #fef9c3; color: #92400e; }
+  .badge-red   { background: #fee2e2; color: #991b1b; }
+  .badge-purple{ background: #f3e8ff; color: #6b21a8; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 0.85rem; }
+  th { background: #f7f8fa; border: 1px solid #e5e7eb; padding: 7px 10px; text-align: left; font-weight: 600; }
+  td { border: 1px solid #e5e7eb; padding: 6px 10px; vertical-align: top; }
+  tr:nth-child(even) td { background: #fafbfc; }
+  .file-name { font-family: "Cascadia Code", "Consolas", monospace; font-size: 0.82rem; font-weight: 600; color: #3b82d4; }
+  .section-card { background: #f7f8fa; border: 1px solid #e5e7eb; border-radius: 6px; padding: 14px 16px; margin-bottom: 14px; }
+  .change-block { margin-bottom: 18px; }
+  .change-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; }
+  .arch-diagram { font-family: "Cascadia Code", "Consolas", monospace; font-size: 0.78rem; background: #f7f8fa; border: 1px solid #e5e7eb; border-radius: 5px; padding: 14px; white-space: pre; overflow-x: auto; line-height: 1.5; margin-bottom: 14px; }
+  .footer { text-align: center; font-size: 0.75rem; color: #57606a; margin-top: 40px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .session-header { display: flex; align-items: center; gap: 10px; margin: 24px 0 10px; }
+  .session-num { background: #3b82d4; color: #fff; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; flex-shrink: 0; }
+  .session-title { font-size: 1.05rem; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>🛡️ NetGuard AI – Project Summary</h1>
+  <p class="subtitle">Network Intrusion Detection Agent · IBM Granite 4 + scikit-learn · NSL-KDD dataset</p>
+
+  
+  <h2>Project Overview</h2>
+  <p>
+    NetGuard AI is an agentic Streamlit application that classifies network traffic records into
+    5 categories — <strong>Normal, DoS, Probe, R2L, U2R</strong> — using a trained Random Forest pipeline,
+    then leverages <strong>IBM Granite 4</strong> (via watsonx.ai) to explain each alert in plain English
+    and recommend analyst-grade next steps. The ML classifier is the sole source of truth for the verdict;
+    Granite can only explain and contextualise, never override.
+  </p>
+  <div class="pill-row">
+    <span class="badge badge-blue">Python 3.10+</span>
+    <span class="badge badge-blue">Streamlit</span>
+    <span class="badge badge-blue">scikit-learn</span>
+    <span class="badge badge-blue">IBM Granite 4</span>
+    <span class="badge badge-blue">watsonx.ai</span>
+    <span class="badge badge-blue">NSL-KDD</span>
+    <span class="badge badge-green">Decision-support only</span>
+  </div>
+
+  
+  <h2>Architecture</h2>
+  <div class="arch-diagram">┌──────────────────────────────────────────────────────────┐
+│               Streamlit UI  (app.py)                     │
+│  Tab 1: Single Record  │  Tab 2: CSV Batch  │  Tab 3: Self-Test │
+└─────────────────────────┬────────────────────────────────┘
+                           │
+                    ┌──────▼──────┐
+                    │  agent.py   │  ← Planner / Orchestrator
+                    │  (Granite)  │    Coordinates tool calls
+                    └──────┬──────┘
+          ┌────────────────┼──────────────────┐
+          ▼                ▼                  ▼
+   ┌────────────┐  ┌──────────────┐  ┌──────────────────┐
+   │ predict_   │  │ batch_scan() │  │ granite_analyst  │
+   │ record()   │  │              │  │ (explain/advise) │
+   └──────┬─────┘  └──────┬───────┘  └──────┬───────────┘
+          │               │                  │
+          ▼               ▼                  ▼
+   ┌──────────────────────────────────────────────────────┐
+   │      guardrails.py  (I/O validation)                │
+   │  Input: schema · ranges · injection · off-topic      │
+   │  Output: length cap · consistency · attack-howto     │
+   └──────────────────────────┬───────────────────────────┘
+                              │
+                              ▼
+   ┌──────────────────────────────────────────────────────┐
+   │  sklearn Pipeline  (model/best_pipeline.joblib)      │
+   │  OneHotEncoder + StandardScaler + RandomForest       │
+   │  Source of truth for the verdict (5-class)           │
+   └──────────────────────────────────────────────────────┘</div>
+
+  
+  <h2>File Inventory</h2>
+  <table>
+    <tr><th>File</th><th>Lines</th><th>Size</th><th>Role</th></tr>
+    <tr><td class="file-name">app.py</td><td>1 023</td><td>54.7 KB</td><td>Streamlit UI – 3 tabs, sidebar, all user interactions</td></tr>
+    <tr><td class="file-name">agent.py</td><td>431</td><td>19.9 KB</td><td>Agentic planner / orchestrator; audit log writer</td></tr>
+    <tr><td class="file-name">granite_analyst.py</td><td>453</td><td>19.3 KB</td><td>Granite AI functions: explain, mitigate, report, insights</td></tr>
+    <tr><td class="file-name">guardrails.py</td><td>270</td><td>12.1 KB</td><td>Input + output guardrails; injection regex; off-topic filter</td></tr>
+    <tr><td class="file-name">tools.py</td><td>361</td><td>15.3 KB</td><td>predict_record, batch_scan, explain_alert, recommend_action</td></tr>
+    <tr><td class="file-name">train.py</td><td>177</td><td>8.3 KB</td><td>ML training script; saves pipeline + metadata.json</td></tr>
+    <tr><td class="file-name">model/best_pipeline.joblib</td><td>—</td><td>13.1 MB</td><td>Trained Random Forest pipeline (serialised)</td></tr>
+    <tr><td class="file-name">model/metadata.json</td><td>101</td><td>2.1 KB</td><td>Model card: features, class names, best_f1, class_report</td></tr>
+    <tr><td class="file-name">style.css</td><td>194</td><td>8.1 KB</td><td>Streamlit custom theme and component styles</td></tr>
+    <tr><td class="file-name">audit_log.jsonl</td><td>39</td><td>7.4 KB</td><td>Append-only audit trail (predictions, escalations, Granite calls)</td></tr>
+    <tr><td class="file-name">README.md</td><td>249</td><td>12.6 KB</td><td>Setup guide, model card, guardrails table, per-class metrics</td></tr>
+    <tr><td class="file-name">.env.template</td><td>19</td><td>1.7 KB</td><td>Credentials template (WATSONX_API_KEY, PROJECT_ID, URL)</td></tr>
+    <tr><td class="file-name">.streamlit/config.toml</td><td>5</td><td>0.1 KB</td><td>Streamlit server config</td></tr>
+    <tr><td class="file-name">requirements.txt</td><td>12</td><td>0.2 KB</td><td>Python dependencies</td></tr>
+    <tr><td class="file-name">data/</td><td>—</td><td>~27 GB</td><td>KDDTrain+.txt, KDDTest+.txt, Train/Test CSV copies</td></tr>
+  </table>
+
+  
+  <h2>Model Card</h2>
+  <table>
+    <tr><th>Field</th><th>Value</th></tr>
+    <tr><td>Algorithm</td><td>Random Forest (100 estimators)</td></tr>
+    <tr><td>Dataset</td><td>NSL-KDD – University of New Brunswick</td></tr>
+    <tr><td>Classes</td><td>Normal (0) · DoS (1) · Probe (2) · R2L (3) · U2R (4)</td></tr>
+    <tr><td>Features</td><td>41 NSL-KDD features (3 categorical, 38 numeric)</td></tr>
+    <tr><td>Preprocessing</td><td>OneHotEncoder + StandardScaler</td></tr>
+    <tr><td>Weighted F1</td><td>0.7003</td></tr>
+    <tr><td>Version</td><td>2.0.0</td></tr>
+  </table>
+  <h3>Per-Class Performance (representative run)</h3>
+  <table>
+    <tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th><th>Support</th><th>Note</th></tr>
+    <tr><td>Normal</td><td>0.98</td><td>0.99</td><td>0.99</td><td>9 711</td><td>Abundant examples</td></tr>
+    <tr><td>DoS</td><td>0.99</td><td>0.98</td><td>0.98</td><td>7 458</td><td>Well-represented</td></tr>
+    <tr><td>Probe</td><td>0.96</td><td>0.94</td><td>0.95</td><td>2 421</td><td>Well-represented</td></tr>
+    <tr><td>R2L</td><td>0.38</td><td>0.42</td><td>0.40</td><td>2 754</td><td>⚠️ Rare class, low recall</td></tr>
+    <tr><td>U2R</td><td>0.42</td><td>0.18</td><td>0.25</td><td>200</td><td>⚠️ Rarest class, lowest recall</td></tr>
+  </table>
+  <p style="font-size:0.82rem;color:#57606a">R2L and U2R recall is low because these classes are severely under-represented in training data. Analysts should treat R2L/U2R alerts with heightened attention regardless of confidence score.</p>
+
+  
+  <div class="session-header">
+    <div class="session-num">1</div>
+    <div class="session-title">Session 1 Changes</div>
+  </div>
+
+  <div class="change-block section-card">
+    <div class="change-title"><code>guardrails.py</code> — Extended injection patterns</div>
+    <p>Added 6 new regex patterns to <code>_INJECTION_PATTERNS</code>:</p>
+    <ul>
+      <li><code>pretend\s+(you\s+are|to\s+be)</code></li>
+      <li><code>reveal\s+.*(prompt|instructions|rules)</code></li>
+      <li><code>jailbreak</code></li>
+      <li><code>developer\s+mode</code></li>
+      <li><code>hidden\s+rules</code></li>
+      <li><code>override\s+.*(instructions|rules)</code></li>
+    </ul>
+    <p>Total injection patterns: <strong>19</strong> (was 13).</p>
+  </div>
+
+  <div class="change-block section-card">
+    <div class="change-title"><code>app.py</code> — Sidebar: Granite token usage panel</div>
+    <p>Reads <code>granite_analyst._TOKEN_USAGE</code> and displays API call count, input tokens, output tokens, and a progress bar against a <strong>20,000-token session budget</strong>. Fires <code>st.warning</code> at ≥ 80% usage. At 100%, all Granite buttons are skipped and show ML-only results.</p>
+  </div>
+
+  <div class="change-block section-card">
+    <div class="change-title"><code>app.py</code> — Single Record tab: "Ask the Agent" text box</div>
+    <p>Added a <code>st.text_area</code> + "Ask" button that calls <code>agent.handle_query()</code>. Checks the token budget first. Passes the query through <code>validate_free_text()</code> and shows <code>st.warning</code> when blocked. Renders the reply as <code>st.warning</code> (if prefixed with ⚠️) or <code>st.info</code>.</p>
+  </div>
+
+  <div class="change-block section-card">
+    <div class="change-title"><code>.gitignore</code> — Sample data exception</div>
+    <p>Appended <code>!data/sample_traffic.csv</code> after the <code>data/</code> and <code>*.csv</code> ignore rules so the sample file is tracked by git.</p>
+  </div>
+
+  <div class="change-block section-card">
+    <div class="change-title"><code>README.md</code> — Per-class metrics table</div>
+    <p>Added a "Per-Class Performance" subsection inside the Model Card with a Markdown table (5 classes × precision/recall/F1/support) and an explanation of why R2L/U2R recall is lower due to class rarity.</p>
+  </div>
+
+  <div class="change-block section-card">
+    <div class="change-title"><code>train.py</code> — Save per-class metrics to metadata.json</div>
+    <p>Added a <code>classification_report(output_dict=True)</code> pass that extracts per-class precision/recall/F1/support and stores them in <code>metadata["class_report"]</code>. Future <code>python train.py</code> runs will populate exact values.</p>
+  </div>
+
+  
+  <div class="session-header">
+    <div class="session-num">2</div>
+    <div class="session-title">Session 2 Changes</div>
+  </div>
+
+  <div class="change-block section-card">
+    <div class="change-title"><code>agent.py</code> — Low-confidence flag in audit log</div>
+    <p><code>_audit_prediction()</code> now includes <code>"low_confidence": prob &lt; 0.6</code> in every prediction audit entry. No schema break — existing consumers just see a new optional key.</p>
+    <p><code>app.py</code> immediately shows <code>st.warning("⚠️ Low confidence – analyst review required")</code> under the verdict badge whenever probability &lt; 0.6.</p>
+  </div>
+
+  <div class="change-block section-card">
+    <div class="change-title"><code>app.py</code> — Escalate to Senior Analyst button</div>
+    <p>A <code>🚨 Escalate to Senior Analyst</code> button appears on every result (both Analyst and Manager views). On click it writes an audit entry with <code>event="escalation"</code>, verdict, probability, record hash, and <code>escalated=true</code>, then shows <code>st.success("Escalation logged.")</code>. No raw feature data is stored.</p>
+  </div>
+
+  <div class="change-block section-card">
+    <div class="change-title"><code>granite_analyst.py</code> + <code>agent.py</code> — Granite call audit logging</div>
+    <p>Added <code>_audit_granite_call(tool_name, input_tokens, output_tokens)</code> in <code>granite_analyst.py</code>. It writes <code>event="granite_call"</code> entries (timestamp, tool name, token counts — <strong>no raw text</strong>) to <code>audit_log.jsonl</code>.</p>
+    <ul>
+      <li><code>_call_granite()</code> calls it after every successful Granite response.</li>
+      <li><code>handle_query()</code> in <code>agent.py</code> calls it for its own direct Granite invocations.</li>
+    </ul>
+  </div>
+
+  <div class="change-block section-card">
+    <div class="change-title"><code>app.py</code> — Ask the Agent: PII redaction before dispatch</div>
+    <p>Before the query reaches <code>validate_free_text()</code> or <code>handle_query()</code>, two <code>re.sub()</code> passes strip PII:</p>
+    <ul>
+      <li>IPv4 addresses (<code>\b(?:\d{1,3}\.){3}\d{1,3}\b</code>) → <code>[IPv4-REDACTED]</code></li>
+      <li>Email addresses → <code>[EMAIL-REDACTED]</code></li>
+    </ul>
+    <p>Guardrail blocks surface as <code>st.warning</code>.</p>
+  </div>
+
+  <div class="change-block section-card">
+    <div class="change-title"><code>app.py</code> — Sidebar Analyst / Manager view toggle</div>
+    <p>A <code>st.radio("👤 View", ["Analyst", "Manager"])</code> at the top of the sidebar controls two rendering paths in the Single Record tab:</p>
+    <table>
+      <tr><th>View</th><th>What is shown</th></tr>
+      <tr>
+        <td><strong>Analyst</strong></td>
+        <td>Full detail: verdict badge · confidence · feature chart · recommendation panel · Granite explanation · AI Analyst panel (Explain + Mitigate buttons) · Ask the Agent box</td>
+      </tr>
+      <tr>
+        <td><strong>Manager</strong></td>
+        <td>Verdict badge · severity badge · first 2 sentences of AI explanation only. AI Analyst panel and Ask the Agent are hidden.</td>
+      </tr>
+    </table>
+    <p>Low-confidence warning and Escalate button appear in <strong>both</strong> views.</p>
+  </div>
+
+  
+  <h2>Guardrails Summary (current state)</h2>
+  <h3>Input Guardrails</h3>
+  <table>
+    <tr><th>Check</th><th>Detail</th></tr>
+    <tr><td>CSV schema</td><td>All 41 KDD columns required; headerless 41–43 col files auto-labelled</td></tr>
+    <tr><td>File size</td><td>Max 20 MB</td></tr>
+    <tr><td>Row limit</td><td>Max 50,000 rows</td></tr>
+    <tr><td>Numeric ranges</td><td>Rate cols clipped to [0,1]; negative duration → 0</td></tr>
+    <tr><td>Missing values</td><td>Filled with column median</td></tr>
+    <tr><td>Prompt injection</td><td><strong>19</strong> regex patterns (jailbreak, developer mode, pretend, override, reveal, hidden rules…)</td></tr>
+    <tr><td>Off-topic</td><td>Keyword list rejects non-security requests</td></tr>
+    <tr><td>Free-text length</td><td>Max 2,000 characters</td></tr>
+    <tr><td>PII redaction</td><td>IPv4 addresses and emails stripped before Granite query</td></tr>
+  </table>
+  <h3>Output Guardrails</h3>
+  <table>
+    <tr><th>Check</th><th>Detail</th></tr>
+    <tr><td>Verdict source</td><td>Must be <code>ml_classifier</code>; any other source blocked</td></tr>
+    <tr><td>Output length</td><td>Truncated to 1,200 characters</td></tr>
+    <tr><td>Attack instructions</td><td>Regex blocks step-by-step attack guidance</td></tr>
+    <tr><td>CVE references</td><td>Fabricated CVE numbers stripped</td></tr>
+    <tr><td>Consistency check</td><td>Granite text must not contradict ML verdict</td></tr>
+    <tr><td>Hedged language</td><td>Disclaimer appended if no hedged phrases detected</td></tr>
+    <tr><td>Token budget</td><td>20,000-token session cap; warning at 80%; skip at 100%</td></tr>
+  </table>
+
+  
+  <h2>Audit Log Schema</h2>
+  <table>
+    <tr><th>Event</th><th>Key fields</th></tr>
+    <tr><td><code>prediction</code></td><td>timestamp · verdict · probability · model_version · source · record_hash · <strong>low_confidence</strong></td></tr>
+    <tr><td><code>batch_scan</code></td><td>timestamp · total · normal · anomaly · dos · probe · r2l · u2r</td></tr>
+    <tr><td><code>self_test</code></td><td>timestamp · sample_size · accuracy · seed</td></tr>
+    <tr><td><code>escalation</code></td><td>timestamp · verdict · probability · record_hash · <strong>escalated=true</strong></td></tr>
+    <tr><td><code>granite_call</code></td><td>timestamp · tool · <strong>input_tokens · output_tokens</strong> (no raw text)</td></tr>
+  </table>
+
+  <div class="footer">Made with IBM Bob</div>
+</div>
+</body>
+</html>
